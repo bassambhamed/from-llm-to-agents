@@ -1,0 +1,512 @@
+{
+  "name": "Morning Briefing",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "cronExpression", "expression": "30 8 * * 1-5" }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Schedule Trigger 8h30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-560, -40],
+      "notes": "§4.1 — Cron 8h30 lun-ven. Laisser le workflow désactivé en dev."
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger (debug)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-560, 160],
+      "notes": "§4.1 — Execute Workflow pour debug. Parallèle au Schedule Trigger."
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": { "__rl": true, "mode": "list", "value": "primary" },
+        "returnAll": false,
+        "limit": 3,
+        "options": {
+          "timeMin": "={{ $now.toISO() }}",
+          "orderBy": "startTime",
+          "singleEvents": true
+        }
+      },
+      "id": "fetch-calendar",
+      "name": "fetch_calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [-320, -260],
+      "notes": "§4.2 — 3 prochaines réunions. Credential: Calendar account."
+    },
+    {
+      "parameters": { "batchSize": 1, "options": {} },
+      "id": "loop-meetings",
+      "name": "Loop Over Meetings",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [-100, -260],
+      "notes": "§4.3 — enrich_meetings : itère sur chaque réunion (size 1). Output 0 = done, Output 1 = loop."
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 2,
+        "simple": false,
+        "filters": {
+          "q": "={{ $json.attendees ? $json.attendees.map(a => 'from:' + a.email).slice(0,3).join(' OR ') + ' newer_than:14d' : '' }}"
+        }
+      },
+      "id": "enrich-gmail",
+      "name": "enrich: Gmail context",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [160, -360],
+      "notes": "§4.3 — mails récents liés aux participants. Credential: Gmail account."
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "queryString": "=name contains '{{ $json.summary ? $json.summary.split(' ')[0] : '' }}'",
+        "returnAll": false,
+        "limit": 2,
+        "options": {}
+      },
+      "id": "enrich-drive",
+      "name": "enrich: Drive context",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [160, -200],
+      "notes": "§4.3 — docs Drive liés à la réunion. Credential: Drive account."
+    },
+    {
+      "parameters": { "mode": "append", "options": {} },
+      "id": "enrich-merge",
+      "name": "enrich: Merge ctx",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [400, -280],
+      "notes": "§4.3 — réagrège Gmail + Drive puis reboucle sur Loop Over Meetings."
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 8,
+        "simple": false,
+        "filters": { "q": "is:unread newer_than:1d" }
+      },
+      "id": "scan-inbox",
+      "name": "scan_inbox",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [-320, -40],
+      "notes": "§4.4 — mails non lus du jour. Credential: Gmail account."
+    },
+    {
+      "parameters": { "batchSize": 1, "options": {} },
+      "id": "loop-mails",
+      "name": "Loop Over Mails",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [-100, -40],
+      "notes": "§4.5 — classify_urgency : 1 mail à la fois."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Mail :\n  De      : {{ $json.from }}\n  Sujet   : {{ $json.subject }}\n  Aperçu  : {{ $json.snippet }}\n\nCe mail est-il URGENT (action attendue dans la journée) ?\nRéponds UNIQUEMENT par un JSON : {\"urgent\": true|false, \"reason\": \"...\"}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "id": "classify-urgency",
+      "name": "classify_urgency",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [180, -40],
+      "notes": "§4.5 — AI Agent (Tools Agent) + Structured Output Parser."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.output.urgent }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "if-urgent",
+      "name": "IF urgent",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [420, -40],
+      "notes": "§4.6 — true → draft_replies ; false → reboucle."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Rédige une réponse polie en français à ce mail, ne signe pas.\n\nDe     : {{ $json.from }}\nSujet  : {{ $json.subject }}\nThread : {{ $json.snippet }}\n\nRéponse :",
+        "options": {}
+      },
+      "id": "draft-replies",
+      "name": "draft_replies",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [640, -160],
+      "notes": "§4.7 — AI Agent (Groq) rédige le corps de la réponse."
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "=Re: {{ $json.subject }} [briefing-{{ $now.toISODate() }}]",
+        "emailType": "text",
+        "message": "={{ $('draft_replies').item.json.output }}",
+        "options": {
+          "sendTo": "={{ $json.from.match(/<([^>]+)>/) ? $json.from.match(/<([^>]+)>/)[1] : $json.from }}",
+          "threadId": "={{ $json.threadId }}"
+        }
+      },
+      "id": "gmail-draft",
+      "name": "Gmail: create draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [860, -160],
+      "notes": "§4.7 — Resource Draft / Operation Create. JAMAIS Send. Marqueur idempotence §6.1 dans le subject."
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 10,
+        "simple": false,
+        "filters": { "q": "newer_than:3d" }
+      },
+      "id": "deadlines-gmail",
+      "name": "deadlines: Gmail recent",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [-320, 240],
+      "notes": "§4.8 — mails des 3 derniers jours pour extraction des deadlines."
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { blob: items.map(i => `- ${i.json.subject} | ${i.json.snippet}`).join('\\n') } }];"
+      },
+      "id": "deadlines-code",
+      "name": "deadlines: Code blob",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-100, 240],
+      "notes": "§4.8 — concatène les mails en un blob texte."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Aujourd'hui : {{ $now.toISODate() }}.\nMails récents :\n{{ $json.blob }}\n\nExtrais les deadlines explicitement mentionnées qui tombent dans les 7 prochains jours.\nSchema : [{deadline: \"YYYY-MM-DD\", sujet: string, source: string}]",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "id": "extract-deadlines",
+      "name": "extract_deadlines",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [180, 240],
+      "notes": "§4.8 — AI Agent + Structured Output Parser."
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "numberInputs": 3,
+        "options": {}
+      },
+      "id": "assemble-merge",
+      "name": "assemble: Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [720, 40],
+      "notes": "§4.9 — multiplex : réunions enrichies + mails urgents + deadlines."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Produis un briefing markdown clair et concis pour l'utilisateur, en français.\nSections obligatoires :\n1. Réunions du jour (avec contexte)\n2. Mails urgents (mention si un draft a été préparé)\n3. Deadlines de la semaine\n\nDonnées JSON :\n{{ JSON.stringify($json) }}\n\nBriefing :",
+        "options": {}
+      },
+      "id": "assemble-briefing",
+      "name": "assemble_briefing",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [940, 40],
+      "notes": "§4.9 — AI Agent (Groq) génère le briefing markdown."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Voici un briefing :\n{{ $json.output }}\n\nCouvre-t-il (1) réunions, (2) urgents, (3) deadlines ? Clair en 30 s ?\nSchema : {ok: boolean, missing: [string]}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "id": "grade-briefing",
+      "name": "grade_briefing",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1160, 40],
+      "notes": "§4.10 — Reflection loop. Ici sans retry (option B du runbook) : les deux branches du IF vont vers Slack."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.output.ok }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "if-grade",
+      "name": "IF grade ok",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1380, 40],
+      "notes": "§4.10 — true et false → post_to_slack (pas de retry, cf. §4.10 option B)."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/REMPLACER/PAR/VOTRE_WEBHOOK",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": {{ JSON.stringify($('assemble_briefing').item.json.output) }}\n}",
+        "options": {}
+      },
+      "id": "post-to-slack",
+      "name": "post_to_slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1600, 40],
+      "notes": "§4.11 — POST sur le webhook Slack. Remplacer l'URL par la vôtre."
+    },
+    {
+      "parameters": {
+        "model": { "__rl": true, "mode": "list", "value": "llama-3.3-70b-versatile" },
+        "options": { "temperature": 0 }
+      },
+      "id": "groq-model",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [560, 460],
+      "notes": "Credential: OpenAI API avec Base URL = https://api.groq.com/openai/v1. Alimente les 5 AI Agents."
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"urgent\": true,\n  \"reason\": \"exemple\"\n}"
+      },
+      "id": "parser-urgency",
+      "name": "Parser: urgency",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [300, 180],
+      "notes": "§4.5 — garantit {urgent: boolean, reason: string}."
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "[\n  { \"deadline\": \"2026-06-05\", \"sujet\": \"exemple\", \"source\": \"exemple\" }\n]"
+      },
+      "id": "parser-deadlines",
+      "name": "Parser: deadlines",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [300, 420],
+      "notes": "§4.8 — liste de deadlines typées."
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"ok\": true,\n  \"missing\": []\n}"
+      },
+      "id": "parser-grade",
+      "name": "Parser: grade",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [1160, 260],
+      "notes": "§4.10 — {ok: boolean, missing: [string]}."
+    }
+  ],
+  "connections": {
+    "Schedule Trigger 8h30": {
+      "main": [
+        [
+          { "node": "fetch_calendar", "type": "main", "index": 0 },
+          { "node": "scan_inbox", "type": "main", "index": 0 },
+          { "node": "deadlines: Gmail recent", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Manual Trigger (debug)": {
+      "main": [
+        [
+          { "node": "fetch_calendar", "type": "main", "index": 0 },
+          { "node": "scan_inbox", "type": "main", "index": 0 },
+          { "node": "deadlines: Gmail recent", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "fetch_calendar": {
+      "main": [
+        [ { "node": "Loop Over Meetings", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Loop Over Meetings": {
+      "main": [
+        [ { "node": "assemble: Merge", "type": "main", "index": 0 } ],
+        [
+          { "node": "enrich: Gmail context", "type": "main", "index": 0 },
+          { "node": "enrich: Drive context", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "enrich: Gmail context": {
+      "main": [
+        [ { "node": "enrich: Merge ctx", "type": "main", "index": 0 } ]
+      ]
+    },
+    "enrich: Drive context": {
+      "main": [
+        [ { "node": "enrich: Merge ctx", "type": "main", "index": 1 } ]
+      ]
+    },
+    "enrich: Merge ctx": {
+      "main": [
+        [ { "node": "Loop Over Meetings", "type": "main", "index": 0 } ]
+      ]
+    },
+    "scan_inbox": {
+      "main": [
+        [ { "node": "Loop Over Mails", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Loop Over Mails": {
+      "main": [
+        [ { "node": "assemble: Merge", "type": "main", "index": 1 } ],
+        [ { "node": "classify_urgency", "type": "main", "index": 0 } ]
+      ]
+    },
+    "classify_urgency": {
+      "main": [
+        [ { "node": "IF urgent", "type": "main", "index": 0 } ]
+      ]
+    },
+    "IF urgent": {
+      "main": [
+        [ { "node": "draft_replies", "type": "main", "index": 0 } ],
+        [ { "node": "Loop Over Mails", "type": "main", "index": 0 } ]
+      ]
+    },
+    "draft_replies": {
+      "main": [
+        [ { "node": "Gmail: create draft", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Gmail: create draft": {
+      "main": [
+        [ { "node": "Loop Over Mails", "type": "main", "index": 0 } ]
+      ]
+    },
+    "deadlines: Gmail recent": {
+      "main": [
+        [ { "node": "deadlines: Code blob", "type": "main", "index": 0 } ]
+      ]
+    },
+    "deadlines: Code blob": {
+      "main": [
+        [ { "node": "extract_deadlines", "type": "main", "index": 0 } ]
+      ]
+    },
+    "extract_deadlines": {
+      "main": [
+        [ { "node": "assemble: Merge", "type": "main", "index": 2 } ]
+      ]
+    },
+    "assemble: Merge": {
+      "main": [
+        [ { "node": "assemble_briefing", "type": "main", "index": 0 } ]
+      ]
+    },
+    "assemble_briefing": {
+      "main": [
+        [ { "node": "grade_briefing", "type": "main", "index": 0 } ]
+      ]
+    },
+    "grade_briefing": {
+      "main": [
+        [ { "node": "IF grade ok", "type": "main", "index": 0 } ]
+      ]
+    },
+    "IF grade ok": {
+      "main": [
+        [ { "node": "post_to_slack", "type": "main", "index": 0 } ],
+        [ { "node": "post_to_slack", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          { "node": "classify_urgency", "type": "ai_languageModel", "index": 0 },
+          { "node": "draft_replies", "type": "ai_languageModel", "index": 0 },
+          { "node": "extract_deadlines", "type": "ai_languageModel", "index": 0 },
+          { "node": "assemble_briefing", "type": "ai_languageModel", "index": 0 },
+          { "node": "grade_briefing", "type": "ai_languageModel", "index": 0 }
+        ]
+      ]
+    },
+    "Parser: urgency": {
+      "ai_outputParser": [
+        [ { "node": "classify_urgency", "type": "ai_outputParser", "index": 0 } ]
+      ]
+    },
+    "Parser: deadlines": {
+      "ai_outputParser": [
+        [ { "node": "extract_deadlines", "type": "ai_outputParser", "index": 0 } ]
+      ]
+    },
+    "Parser: grade": {
+      "ai_outputParser": [
+        [ { "node": "grade_briefing", "type": "ai_outputParser", "index": 0 } ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1", "timezone": "Europe/Paris" },
+  "pinData": {},
+  "meta": {
+    "description": "TP 4.b — AI Agent Briefing matinal (no-code n8n). Importable via Workflows -> Import from File. Recréer les credentials (Calendar / Gmail / Drive accounts, Groq via OpenAI API) après import — ils ne sont jamais exportés."
+  },
+  "tags": [
+    { "name": "TP4b" },
+    { "name": "morning-briefing" }
+  ]
+}

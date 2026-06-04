@@ -1,0 +1,22 @@
+# ─── Instructions Claude Code ────────────────────────────────────────────
+CLAUDE.md
+
+# ─── macOS ───────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# ─── Secrets — ne jamais committer (cf. CLAUDE.md) ───────────────────────
+.env
+**/.env
+credentials.json
+token.json
+
+# ─── Python ──────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/

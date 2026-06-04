@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="760" viewBox="0 0 680 760" font-family="Arial, Helvetica, sans-serif">
+  <title>Flux d'un agent RAG en 5 étapes</title>
+  <desc>Diagramme de flux montrant les cinq étapes d'un agent RAG : décision, routage, décomposition, auto-critique et itération.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Fond blanc -->
+  <rect width="680" height="760" fill="#ffffff"/>
+
+  <!-- Question utilisateur (gris) -->
+  <rect x="220" y="30" width="240" height="50" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+  <text x="340" y="58" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2C2C2A">Question utilisateur</text>
+
+  <!-- Flèche vers décision -->
+  <line x1="340" y1="80" x2="340" y2="108" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 1. Décision (bleu) -->
+  <rect x="220" y="110" width="240" height="60" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+  <text x="340" y="132" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#0C447C">1. Décision</text>
+  <text x="340" y="152" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#185FA5">Faut-il récupérer ?</text>
+
+  <!-- Branchement non -->
+  <text x="155" y="195" text-anchor="middle" font-size="12" fill="#5F5E5A">non</text>
+  <path d="M 280 170 L 280 195 L 140 195 L 140 228" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Branchement oui -->
+  <text x="370" y="195" text-anchor="middle" font-size="12" fill="#5F5E5A">oui</text>
+  <line x1="340" y1="170" x2="340" y2="228" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Réponse directe (gris) -->
+  <rect x="40" y="230" width="200" height="60" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+  <text x="140" y="252" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2C2C2A">Réponse directe</text>
+  <text x="140" y="272" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">Sans retrieval</text>
+
+  <!-- 2. Routage (violet) -->
+  <rect x="280" y="230" width="240" height="60" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+  <text x="400" y="252" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#3C3489">2. Routage</text>
+  <text x="400" y="272" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Vector, Graph, SQL, Web</text>
+
+  <line x1="400" y1="290" x2="400" y2="318" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 3. Décomposition (violet) -->
+  <rect x="280" y="320" width="240" height="60" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+  <text x="400" y="342" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#3C3489">3. Décomposition</text>
+  <text x="400" y="362" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">Éclater en sous-questions</text>
+
+  <line x1="400" y1="380" x2="400" y2="408" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Retrieval (teal) -->
+  <rect x="280" y="410" width="240" height="60" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+  <text x="400" y="432" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#085041">Retrieval</text>
+  <text x="400" y="452" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#0F6E56">Récupération des sources</text>
+
+  <line x1="400" y1="470" x2="400" y2="498" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 4. Auto-critique (ambre) -->
+  <rect x="280" y="500" width="240" height="60" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+  <text x="400" y="522" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#633806">4. Auto-critique</text>
+  <text x="400" y="542" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#854F0B">Grade docs et réponse</text>
+
+  <!-- Décision sortie -->
+  <line x1="400" y1="560" x2="400" y2="595" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="478" y="582" text-anchor="start" font-size="12" fill="#5F5E5A">Preuves OK ?</text>
+
+  <!-- Branche non vers itération -->
+  <text x="195" y="618" text-anchor="middle" font-size="12" fill="#5F5E5A">non</text>
+  <path d="M 340 610 L 180 610 L 180 638" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Branche oui vers réponse finale -->
+  <text x="610" y="618" text-anchor="middle" font-size="12" fill="#5F5E5A">oui</text>
+  <path d="M 460 610 L 620 610 L 620 638" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 5. Itération (rouge) -->
+  <rect x="60" y="640" width="240" height="90" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/>
+  <text x="180" y="664" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#791F1F">5. Itération</text>
+  <text x="180" y="686" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#A32D2D">Reformuler, élargir</text>
+  <text x="180" y="706" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#A32D2D">Fallback web</text>
+
+  <!-- Boucle vers retrieval -->
+  <path d="M 180 640 Q 180 590 230 560 L 278 470" fill="none" stroke="#A32D2D" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+  <!-- Réponse finale (vert) -->
+  <rect x="500" y="640" width="160" height="90" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/>
+  <text x="580" y="668" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#27500A">Réponse finale</text>
+  <text x="580" y="692" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#3B6D11">Avec citations</text>
+</svg>
