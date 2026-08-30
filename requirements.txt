@@ -21,6 +21,7 @@ tiktoken>=0.7.0
 transformers>=4.44.0
 accelerate>=0.33.0
 torch>=2.3.0
+torchvision>=0.18.0
 sentencepiece>=0.2.0
 protobuf>=4.25.0
 sentence-transformers>=3.0.0

@@ -13,6 +13,8 @@ CLAUDE.md
 **/.env
 credentials.json
 token.json
+api.txt
+*.key
 
 # ─── Python ──────────────────────────────────────────────────────────────
 __pycache__/

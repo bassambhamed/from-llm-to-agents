@@ -8,7 +8,7 @@
 
 [![Language](https://img.shields.io/badge/lang-fran%C3%A7ais-blue)](#)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![LLM](https://img.shields.io/badge/LLM-Groq%20%C2%B7%20llama--3.3--70b-FF6B35)](https://console.groq.com)
+[![LLM](https://img.shields.io/badge/LLM-NVIDIA%20NIM%20%C2%B7%20Groq-76B900)](https://build.nvidia.com)
 [![Frameworks](https://img.shields.io/badge/frameworks-LangChain%20%C2%B7%20LangGraph%20%C2%B7%20n8n-2C8EBB)](#)
 [![Modules](https://img.shields.io/badge/modules-4-success)](#contenu-du-bootcamp)
 [![Format](https://img.shields.io/badge/format-Jupyter%20%C2%B7%20FastAPI%20%C2%B7%20Streamlit%20%C2%B7%20Docker-orange)](#stack-technique)
@@ -33,16 +33,16 @@
   - [Quick start](#quick-start)
     - [Lancer l'app de référence (TP 3)](#lancer-lapp-de-référence-tp-3)
   - [Contenu du bootcamp](#contenu-du-bootcamp)
-    - [Jour 1 — Fondamentaux LLM + Prompt Engineering](#jour-1--fondamentaux-llm--prompt-engineering)
+    - [Modules 1 & 2 — Fondamentaux LLM + Prompt Engineering](#modules-1--2--fondamentaux-llm--prompt-engineering)
       - [Cours](#cours)
       - [TP 1 — Fondamentaux LLM (3 h)](#tp-1--fondamentaux-llm-3-h)
       - [Cours](#cours-1)
       - [TP 2 — Prompt Engineering (3 h)](#tp-2--prompt-engineering-3-h)
-    - [Jour 2 — RAG](#jour-2--rag)
+    - [Module 3 — RAG](#module-3--rag)
       - [Cours](#cours-2)
       - [TP 3 — Pipeline RAG complet (3 h)](#tp-3--pipeline-rag-complet-3-h)
       - [App de référence — `03 RAG/rag-app/`](#app-de-référence--03-ragrag-app)
-    - [Jour 3 — Agents IA](#jour-3--agents-ia)
+    - [Module 4 — Agents IA](#module-4--agents-ia)
       - [Cours](#cours-3)
       - [TP 4 — Agents IA sur 2 plateformes (3 h)](#tp-4--agents-ia-sur-2-plateformes-3-h)
   - [Structure du dépôt](#structure-du-dépôt)
@@ -60,32 +60,32 @@
 |  |  |
 |---|---|
 | **Cible** | Data engineers, data scientists, développeurs IA, profils techniques découvrant les LLMs |
-| **Durée** | 3 jours intensifs · 6 h / jour · **18 h** au total |
+| **Volume** | **4 modules** · ~6 h par module (cours + TP) · **~18 h** au total |
 | **Format** | Exposés + démonstrations + **4 TPs hands-on** (~ 60 % du temps en pratique) |
 | **Effectif** | 8 à 12 participants |
 | **Langue** | Français (code identifiers en anglais) |
 | **Pré-requis** | Python de base · notion d'API REST · **aucune** connaissance préalable en ML / NLP |
-| **Matériel** | Python 3.10+ (recommandé : conda env `gai` avec Python 3.11 — voir [`setup.md`](setup.md)) · Jupyter · clé API **Groq gratuite** ([console.groq.com](https://console.groq.com)) · Docker Desktop pour TP 4.b |
+| **Matériel** | Python 3.10+ (recommandé : conda env `gai` avec Python 3.11 — voir [`setup.md`](setup.md)) · Jupyter · clé API **NVIDIA NIM** ([build.nvidia.com](https://build.nvidia.com), TP 1) et clé **Groq gratuite** ([console.groq.com](https://console.groq.com), TP 2 → 4) · Docker Desktop pour TP 4.b |
 
 ### Progression pédagogique
 
 ```
 LLMs ──▶ Prompt Engineering ──▶ RAG ──▶ Agents IA (LangChain + LangGraph + n8n)
- J1            J1                J2          J3
+Module 1      Module 2        Module 3        Module 4
 ```
 
-Chaque module **capitalise** sur le précédent — l'agent du Jour 3 réutilise le retriever du Jour 2, les prompts du Jour 1 après-midi et les patterns ReAct du Jour 1 matin.
+Chaque module **capitalise** sur le précédent — l'agent du module 4 réutilise le retriever du module 3, les prompts du module 2 et les paramètres de génération du module 1.
 
 ---
 
 ## Ce que vous allez construire
 
-| Jour | Livrable concret | Stack |
+| Module | Livrable concret | Stack |
 |---|---|---|
-| **J1** | Comparaison de **3 LLMs locaux** + Groq sur 6 cas d'usage (résumé, classification de tickets, traduction, extraction JSON, SQL, reformulation) | HuggingFace Transformers, Groq |
-| **J1** | Bibliothèque de **prompts versionnés** + démo de masquage de secrets | LangChain `PromptTemplate` |
-| **J2** | **Pipeline RAG complet** (Basic + Advanced + Eval) + une **app de référence FastAPI + Streamlit** avec 6 pages dashboard | ChromaDB, RAGas, LangSmith, FastAPI, Streamlit |
-| **J3** | **Agents IA sur 2 plateformes** : assistant de recherche (LangChain/LangGraph) + briefing matinal (n8n) | LangChain, LangGraph, n8n, Google APIs |
+| **1** | Comparaison de **3 LLMs locaux** + un 70B distant sur 6 cas d'usage (résumé, classification de tickets, traduction, extraction JSON, SQL, reformulation) | HuggingFace Transformers, NVIDIA NIM |
+| **2** | Bibliothèque de **prompts versionnés** + démo de masquage de secrets | LangChain `PromptTemplate` |
+| **3** | **Pipeline RAG complet** (Basic + Advanced + Eval) + une **app de référence FastAPI + Streamlit** avec 6 pages dashboard | ChromaDB, RAGas, LangSmith, FastAPI, Streamlit |
+| **4** | **Agents IA sur 2 plateformes** : assistant de recherche (LangChain/LangGraph) + briefing matinal (n8n) | LangChain, LangGraph, n8n, Google APIs |
 
 ---
 
@@ -103,8 +103,10 @@ conda create -n gai python=3.11 -y
 conda activate gai
 pip install -r requirements.txt
 
-# 3. Renseigner ses clés API dans .env (à la racine, fichier déjà fourni)
-#    GROQ_API_KEY=gsk_...           ← obligatoire (https://console.groq.com)
+# 3. Créer son .env à partir du modèle versionné, puis y mettre ses clés
+cp .env.example .env
+#    NVIDIA_API_KEY=nvapi-...       ← TP 1 (https://build.nvidia.com)
+#    GROQ_API_KEY=gsk_...           ← TP 2 → TP 4 (https://console.groq.com)
 #    TAVILY_API_KEY=...             ← TP 4.a Research Assistant (LangChain)
 #    GOOGLE_CLIENT_ID=... etc.      ← TP 4.b Morning Briefing (n8n)
 # Le .env est chargé automatiquement par python-dotenv dans chaque notebook.
@@ -131,7 +133,7 @@ streamlit run dashboard.py     # Terminal 2 — UI Streamlit sur :8501
 
 ## Contenu du bootcamp
 
-### Jour 1 — Fondamentaux LLM + Prompt Engineering
+### Modules 1 & 2 — Fondamentaux LLM + Prompt Engineering
 
 <details>
 <summary><b>🎓 Module 1 — Fondamentaux LLM</b> · 3 h cours + 3 h TP</summary>
@@ -144,7 +146,7 @@ streamlit run dashboard.py     # Terminal 2 — UI Streamlit sur :8501
 
 #### TP 1 — Fondamentaux LLM (3 h)
 
-3 modèles locaux (`SmolLM2-135M`, `Qwen2.5-0.5B`, `Qwen2.5-1.5B`) + `llama-3.3-70b-versatile` via Groq · tokenisation comparative · embeddings (PCA, similarité, arithmétique vectorielle) · stratégies de décodage · **6 cas d'usage** : résumé, classification de tickets plateforme IA, traduction technique, extraction JSON, génération SQL sur schema MLOps, reformulation.
+3 modèles locaux (`SmolLM2-135M`, `Qwen2.5-0.5B`, `Qwen2.5-1.5B`) + `nvidia/nemotron-3-nano-30b-a3b` via **NVIDIA NIM** (client OpenAI-compatible, multi-fournisseurs : `nvidia` / `groq` / `openrouter`) · catalogue de modèles, test de connexion, **streaming + TTFT** · tokenisation comparative et **coût réel mesuré via `usage`** · embeddings (PCA, similarité, arithmétique vectorielle) · stratégies de décodage (greedy / sampling / **beam search**, entropie en bits) · **6 cas d'usage** : résumé, classification de tickets plateforme IA, traduction technique, extraction JSON, génération SQL sur schema MLOps, reformulation.
 
 </details>
 
@@ -161,7 +163,7 @@ Anatomie d'un prompt (4 éléments) · Zero/Few-Shot · CoT · Self-Consistency 
 
 </details>
 
-### Jour 2 — RAG
+### Module 3 — RAG
 
 <details open>
 <summary><b>🎓 Module 3 — RAG : Basic + Advanced + Évaluation (+ Graph bonus)</b> · 3 h cours + 3 h TP</summary>
@@ -180,7 +182,7 @@ Notebook **97 cellules**, 4 parties :
 
 - **Partie A — Basic RAG** (1 h 15) : 8 étapes — loaders LangChain (Markdown + démos exécutées **PDF arXiv** et **Web**) · chunking récursif → length-based (`TokenTextSplitter`, `SentenceTransformersTokenTextSplitter`, démo *Tokenizer Mismatch*) → structure-aware → Contextual Retrieval → **Chonkie Semantic + Agentic** (`SlumberChunker` sur Groq) · embeddings MiniLM + similarité cosine/dot/L2 + choix du modèle (BGE-M3, Jina v2…) + **multimodal** (théorique) · vector store Chroma + **démo FAISS `IndexFlatL2`** · retrieval hybride BM25 + RRF · reranker Cross-encoder · prompt augmenté · génération via LangChain **+ variante Python pur (SDK Groq direct)**.
 - **Partie B — Advanced RAG** (45 min) : Lost-in-the-middle reorder + Query Rewriting + Multi-Query + HyDE.
-- **Partie C — Évaluation & Observabilité** (30 min) : RAGas avec LLM-juge Llama 3.3 + cellule LangSmith.
+- **Partie C — Évaluation & Observabilité** (30 min) : RAGas avec LLM-juge `gpt-oss-120b` + cellule LangSmith.
 - **Partie D — Graph RAG (bonus)** (30 min) : extraction entités/relations + graphe NetworkX + retrieval local/global.
 
 #### App de référence — `03 RAG/rag-app/`
@@ -198,7 +200,7 @@ FastAPI + Streamlit, **6 pages dashboard** :
 
 </details>
 
-### Jour 3 — Agents IA
+### Module 4 — Agents IA
 
 <details open>
 <summary><b>🎓 Module 4 — Agents IA : LangChain · LangGraph · n8n</b> · 3 h cours + 3 h TP</summary>
@@ -246,27 +248,27 @@ from-llm-to-agent/
 ├── .env                                             ← clés API centralisées (chargées par python-dotenv)
 ├── from-llm-to-agents.png                           ← image hero
 │
-├── 01 Fondamentaux LLM/                             ← Jour 1 matin
+├── 01 Fondamentaux LLM/                             ← Module 1
 │   ├── slides/fondamentaux-llm.pdf           (33 pages, Transformer pas-à-pas)
-│   └── TP/tp1-llm-fondamentaux.ipynb                (7 parties, ~85 cellules)
+│   └── TP/tp1-llm-fondamentaux.ipynb                (7 parties)
 │
-├── 02 Prompt Engineering/                           ← Jour 1 après-midi
+├── 02 Prompt Engineering/                           ← Module 2
 │   ├── slides/prompt-engineering.pdf         (44 pages)
-│   └── TP/tp2-prompt-engineering.ipynb              (10 parties, ~54 cellules)
+│   └── TP/tp2-prompt-engineering.ipynb              (10 parties)
 │
-├── 03 RAG/                                          ← Jour 2
+├── 03 RAG/                                          ← Module 3
 │   ├── README.md                                    ← overview du module 3
 │   ├── slides/rag.pdf                         (66 pages)
-│   ├── TP/tp3-rag-pipeline-complet.ipynb            (97 cellules, 4 parties)
+│   ├── TP/tp3-rag-pipeline-complet.ipynb            (4 parties + bonus Graph RAG)
 │   └── rag-app/                                     ← app de référence FastAPI + Streamlit
 │       ├── README.md · .env · requirements.txt
 │       ├── api.py · dashboard.py · rag_engine.py
 │       └── sample_data/
 │
-└── 04 Agents IA/                                    ← Jour 3
+└── 04 Agents IA/                                    ← Module 4
     ├── README.md                                    ← overview du module (2 TP)
     ├── slides/agents.pdf                            (~ 50 pages)
-    ├── TP-LangChain_LangGraph/                      ← TP 4.a (code Python)
+    ├── TP-LangChain-LangGraph/                      ← TP 4.a (code Python)
     │   ├── README.md
     │   └── agent-research-assistant.ipynb           (ReAct → Adaptive RAG : Chroma + Tavily + arXiv)
     └── TP-n8n/                                      ← TP 4.b (no-code)
@@ -283,7 +285,7 @@ from-llm-to-agent/
 
 | Couche | Outil | Pourquoi |
 |---|---|---|
-| **LLM cloud** | **Groq** + `llama-3.3-70b-versatile` | API gratuite, OpenAI-compatible, inférence ultra-rapide (LPUs) |
+| **LLM cloud** | **NVIDIA NIM** (TP 1) · **Groq** + `openai/gpt-oss-120b` (TP 2) | APIs gratuites, OpenAI-compatibles, inférence rapide |
 | **LLM locaux (TP 1)** | `SmolLM2-135M`, `Qwen2.5-0.5B`, `Qwen2.5-1.5B` | Démo tokenisation et stratégies de décodage sans GPU |
 | **Embeddings** | `sentence-transformers/all-MiniLM-L6-v2` · `multilingual-MiniLM` · option `bge-m3` · multimodal (théorie : CLIP, Qwen2-VL) | Compromis qualité/vitesse, 384 dims |
 | **Chunking avancé (TP 3)** | `chonkie` (`SemanticChunker`, `SlumberChunker` + `GroqGenie` agentique) | Coupe sémantique et **agentique** au-delà du splitter récursif |
@@ -330,7 +332,7 @@ En cas de compromission d'un credential Google : **Google Cloud Console → Cred
 
 ## Liens entre modules
 
-| Brique du Jour 3 | Source |
+| Brique du module 4 | Source |
 |---|---|
 | System prompt de l'agent (rôle, garde-fous, résistance injection) | **Module 2** — patterns ReAct, auto-critique, indice de confiance |
 | Outil `retriever.as_tool()` (Chroma) | **Module 3** — pipeline RAG repackagé comme outil d'agent |

@@ -37,7 +37,7 @@ app = FastAPI(
     description=(
         "Système RAG complet : Basic RAG + Advanced RAG (Query Rewriting, "
         "Multi-Query, HyDE, Lost-in-the-middle) + Graph RAG (bonus). "
-        "LLM : llama-3.3-70b-versatile via Groq."
+        "LLM : openai/gpt-oss-120b via Groq."
     ),
     version="2.0.0",
     lifespan=lifespan,
@@ -60,6 +60,11 @@ class QueryRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20)
     rerank_top_k: int = Field(default=3, ge=1, le=10)
     use_reranking: bool = True
+    rerank_min_score: Optional[float] = Field(
+        default=None,
+        description=("Seuil sur le logit du cross-encoder : écarte les chunks moins "
+                     "pertinents après reranking (0.0 est un bon défaut). None = désactivé."),
+    )
     # Advanced RAG (toggles)
     use_query_rewriting: bool = False
     use_multi_query: bool = False
@@ -105,6 +110,7 @@ def query(req: QueryRequest):
         top_k=req.top_k,
         rerank_top_k=req.rerank_top_k,
         use_reranking=req.use_reranking,
+        rerank_min_score=req.rerank_min_score,
         use_query_rewriting=req.use_query_rewriting,
         use_multi_query=req.use_multi_query,
         use_hyde=req.use_hyde,
@@ -128,13 +134,8 @@ def preview_multi_query(req: TextRequest):
 @app.post("/preview/hyde")
 def preview_hyde(req: TextRequest):
     """Prévisualise la réponse hypothétique générée pour HyDE (sans retrieval)."""
-    prompt = (
-        "Réponds en 2-3 phrases techniques à la question ci-dessous, comme si tu "
-        "écrivais un extrait de documentation.\n\n"
-        f"Question : {req.text}\n\nRéponse :"
-    )
-    out = engine._llm(prompt, temperature=0.3, max_tokens=150)
-    return {"original": req.text, "hypothetical_doc": out}
+    return {"original": req.text,
+            "hypothetical_doc": engine.generate_hypothetical_doc(req.text)}
 
 
 @app.post("/query/graph")

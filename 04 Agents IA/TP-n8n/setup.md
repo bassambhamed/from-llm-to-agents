@@ -37,8 +37,6 @@
 Fichier `04 Agents IA/TP-n8n/docker-compose.yml` :
 
 ```yaml
-version: "3.8"
-
 services:
   postgres:
     image: postgres:15
@@ -49,6 +47,14 @@ services:
       POSTGRES_DB: n8n
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    # Sans healthcheck, `depends_on` attend que le CONTENEUR démarre, pas que
+    # Postgres accepte les connexions : n8n peut démarrer trop tôt et échouer
+    # au premier lancement (le plus lent, images à télécharger).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U n8n -d n8n"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   qdrant:
     image: qdrant/qdrant:latest
@@ -77,8 +83,10 @@ services:
       GENERIC_TIMEZONE: Europe/Paris
       N8N_DIAGNOSTICS_ENABLED: "false"
     depends_on:
-      - postgres
-      - qdrant
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
     volumes:
       - n8n_data:/home/node/.n8n
 
@@ -94,7 +102,9 @@ volumes:
 docker compose config && echo "YAML OK"
 ```
 
-Doit afficher la config résolue puis `YAML OK`. Un warning `the attribute "version" is obsolete` est **inoffensif** (Compose v2 ignore cet attribut).
+Doit afficher la config résolue puis `YAML OK`.
+
+> **Note** — on n'écrit plus `version: "3.8"` en tête : l'attribut est obsolète depuis Compose v2, qui affiche un warning si on le laisse. Si vous récupérez un `docker-compose.yml` plus ancien avec cette ligne, elle est inoffensive mais inutile.
 
 ### 1.3 — Démarrer la stack
 
@@ -129,6 +139,7 @@ Attendu :
 - **n8n** = orchestrateur + UI sur `localhost:5678`.
 - Le port `5432` Postgres **n'est pas exposé** : seul n8n y accède via le réseau Docker interne. Bon réflexe sécurité.
 - `N8N_DIAGNOSTICS_ENABLED=false` désactive la télémétrie — important si on traitera de vraies données.
+- **`healthcheck` + `condition: service_healthy`** : `depends_on` seul attend que le *conteneur* Postgres démarre, pas que la base **accepte les connexions**. Sans ce garde-fou, n8n peut démarrer trop tôt et échouer — typiquement au premier lancement en salle, quand tout le monde télécharge les images en même temps et que Postgres met plusieurs secondes à s'initialiser. C'est le genre de détail qui coûte 10 minutes de TP.
 
 **Question typique du public à anticiper** :
 > *« Si je redémarre Docker, je perds tout ? »*

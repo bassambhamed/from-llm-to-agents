@@ -265,7 +265,7 @@ En parallèle de Calendar (depuis Schedule) :
 Sur la sortie de `scan_inbox` :
 - Node : **Loop Over Items** (1 mail à la fois).
 - À l'intérieur : **AI Agent** (Tools Agent).
-  - **LLM sub-node** : OpenAI Chat Model (credential `Groq`, model `llama-3.3-70b-versatile`, temperature `0`).
+  - **LLM sub-node** : OpenAI Chat Model (credential `Groq`, model `openai/gpt-oss-120b`, temperature `0`).
   - **Prompt** :
     ```
     Mail :

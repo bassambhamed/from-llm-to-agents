@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   postgres:
     image: postgres:15
@@ -10,6 +8,14 @@ services:
       POSTGRES_DB: n8n
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    # Sans healthcheck, `depends_on` attend que le CONTENEUR démarre, pas que
+    # Postgres accepte les connexions : n8n peut démarrer trop tôt et échouer
+    # au premier lancement (le plus lent, images à télécharger).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U n8n -d n8n"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   qdrant:
     image: qdrant/qdrant:latest
@@ -38,8 +44,10 @@ services:
       GENERIC_TIMEZONE: Europe/Paris
       N8N_DIAGNOSTICS_ENABLED: "false"
     depends_on:
-      - postgres
-      - qdrant
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
     volumes:
       - n8n_data:/home/node/.n8n
 

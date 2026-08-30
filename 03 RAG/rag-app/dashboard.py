@@ -13,13 +13,16 @@ Pages :
 """
 
 import streamlit as st
+import os
 import requests
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
 import networkx as nx
 
-API_URL = "http://localhost:8000"
+# Surchargeable pour pointer une API distante ou un autre port :
+#   RAG_API_URL=http://127.0.0.1:9000 streamlit run dashboard.py
+API_URL = os.environ.get("RAG_API_URL", "http://localhost:8000")
 
 # ─── Configuration de la page ──────────────────────────────────────────────
 
@@ -143,12 +146,14 @@ with st.sidebar:
         api_ok = stats.get("api_available", False)
         api_badge = "✅ connecté" if api_ok else "❌ clé manquante"
         st.markdown(f"**LLM ({stats.get('llm_provider','?')}) :** `{stats['llm_model']}` — {api_badge}")
+        if stats.get("reasoning_effort"):
+            st.markdown(f"**Raisonnement :** `reasoning_effort={stats['reasoning_effort']}`")
         st.markdown(f"**Embeddings :** `{stats['embed_model']}`")
         st.markdown(f"**Reranker :** `{stats['reranker_model']}`")
         if not api_ok:
             st.warning(
-                "Définir `GROQ_API_KEY` dans l'environnement avant de lancer l'API. "
-                "Clé gratuite : https://console.groq.com"
+                f"Renseigner `GROQ_API_KEY` dans `{stats.get('env_file', '.env')}` "
+                "puis relancer l'API. Clé gratuite : https://console.groq.com"
             )
 
     if st.button("🔄 Ré-indexer les documents"):
@@ -207,6 +212,17 @@ if page == "💬 Chat":
                 help="Réordonne les candidats avec un cross-encoder (plus précis).",
             )
             rerank_top_k = st.slider("Top-K après rerank", 1, 8, 3)
+            filtrer_non_pertinents = st.checkbox(
+                "Écarter les chunks non pertinents",
+                value=False,
+                help=(
+                    "Le cross-encoder renvoie un **logit** : positif = pertinent, "
+                    "négatif = non pertinent. Sans filtre, on garde toujours Top-K "
+                    "chunks — y compris à -10, qui diluent le contexte pour rien. "
+                    "⚠️ Sur un corpus anglais interrogé en français, les scores sont "
+                    "tirés vers le bas : le seuil 0 peut ne garder qu'un seul chunk."
+                ),
+            )
             use_lim_reorder = st.checkbox(
                 "Lost-in-the-middle reorder",
                 value=False,
@@ -220,6 +236,8 @@ if page == "💬 Chat":
                 pills.append(f"<span class='technique-pill technique-pill-active'>{advanced_technique}</span>")
             if use_reranking:
                 pills.append("<span class='technique-pill technique-pill-active'>Rerank</span>")
+            if filtrer_non_pertinents:
+                pills.append("<span class='technique-pill technique-pill-active'>Filtre pertinence</span>")
             if use_lim_reorder:
                 pills.append("<span class='technique-pill technique-pill-active'>LIM reorder</span>")
             st.markdown(" ".join(pills), unsafe_allow_html=True)
@@ -266,6 +284,7 @@ if page == "💬 Chat":
                         "use_multi_query": use_multi_query,
                         "use_hyde": use_hyde,
                         "use_lim_reorder": use_lim_reorder,
+                        "rerank_min_score": 0.0 if filtrer_non_pertinents else None,
                     })
 
                 if result and "answer" in result:
@@ -299,16 +318,31 @@ if page == "💬 Chat":
                         st.markdown(f"**Méthode utilisée :** `{result.get('method_used','?')}`")
                         st.markdown(f"**Reranking :** {result.get('reranked', False)}")
                         st.markdown(f"**LIM reorder :** {steps.get('lim_reorder', False)}")
+                        filt = steps.get("rerank_filter")
+                        if filt:
+                            st.markdown(
+                                f"**Filtre de pertinence :** seuil {filt['min_score']} → "
+                                f"{filt['retenus']} chunk(s) retenu(s) sur {filt['candidats']} candidats"
+                            )
                         st.markdown(f"**Longueur du prompt final :** {result.get('prompt_length_words', 0)} mots")
 
                     sources = result.get("sources", [])
                     if sources:
                         with st.expander(f"📎 Sources utilisées ({len(sources)})"):
+                            st.caption(
+                                "Le score de rerank est un logit de cross-encoder : "
+                                "positif = jugé pertinent, négatif = non pertinent."
+                            )
                             for i, s in enumerate(sources):
                                 rerank = f", rerank={s['rerank_score']:.3f}" if s.get("rerank_score") is not None else ""
+                                marque = ""
+                                if s.get("relevant") is True:
+                                    marque = " ✅"
+                                elif s.get("relevant") is False:
+                                    marque = " ⚠️ jugé non pertinent"
                                 st.markdown(
                                     f"**[{i+1}] {s['source']}** — *{s.get('section', '')}* "
-                                    f"(score={s['score']:.3f}{rerank})"
+                                    f"(score={s['score']:.3f}{rerank}){marque}"
                                 )
                                 st.caption(s.get("text", ""))
 

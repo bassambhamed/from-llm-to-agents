@@ -1,3 +1,4 @@
+
 # L'Architecture Transformer : Une Plongée Analytique et Mathématique en Profondeur
 
 ## 1. Vue d'ensemble, Contexte Historique et Changement de Paradigme
@@ -23,13 +24,13 @@ Pour comprendre leur rôle, il faut emprunter l'analogie des systèmes de recher
 *   **La Valeur (Value - $V$)** : C'est le contenu sémantique réel, le sens profond du token, qui sera extrait et agrégé si la Clé correspond à la Requête.
 
 ### 2.2. L'Attention Scalaire par Produit Scalaire (Scaled Dot-Product Attention)
-Une fois ces vecteurs Q, K et V calculés pour chaque token, l'algorithme doit évaluer les affinités. Pour savoir à quel point le token $A$ doit prêter attention au token $B$, le modèle calcule le **produit scalaire (dot product)** entre la Requête de $A$ ($Q_A$) et la Clé de $B$ ($K_B$). Mathématiquement, le produit scalaire est une mesure de similarité : plus les vecteurs pointent dans la même direction dans leur espace multidimensionnel, plus le score est élevé. Ce calcul est fait simultanément pour toutes les paires de la séquence via une multiplication matricielle massive : $Q 	imes K^T$.
+Une fois ces vecteurs Q, K et V calculés pour chaque token, l'algorithme doit évaluer les affinités. Pour savoir à quel point le token $A$ doit prêter attention au token $B$, le modèle calcule le **produit scalaire (dot product)** entre la Requête de $A$ ($Q_A$) et la Clé de $B$ ($K_B$). Mathématiquement, le produit scalaire est une mesure de similarité : plus les vecteurs pointent dans la même direction dans leur espace multidimensionnel, plus le score est élevé. Ce calcul est fait simultanément pour toutes les paires de la séquence via une multiplication matricielle massive : $Q \times K^T$.
 
 Cependant, il y a un piège mathématique. Si la dimension des vecteurs clés ($d_k$) est grande, le produit scalaire peut produire des valeurs extrêmement grandes (positives ou négatives). Lorsque ces grandes valeurs sont passées dans la fonction *softmax* (qui transforme les scores bruts en un ensemble de probabilités allant de 0 à 1 et dont la somme fait 1), la fonction s'ature. Elle va attribuer une probabilité de presque $1.0$ à la valeur la plus grande, et $0.0$ à toutes les autres. Pire encore, dans ces zones saturées, le gradient (la dérivée) de la fonction softmax devient infime (phénomène de *vanishing gradient*), ce qui bloque l'apprentissage de l'algorithme par rétropropagation.
 
 Pour contrecarrer cela, Vaswani et al. ont introduit un facteur de mise à l'échelle (*scaling*). Ils divisent le résultat du produit scalaire par la racine carrée de la dimension de la clé ($\sqrt{d_k}$). La formule complète devient donc l'équation reine du NLP moderne :
 
-$$ 	ext{Attention}(Q, K, V) = 	ext{softmax}\left(rac{QK^T}{\sqrt{d_k}}ight) V $$
+$$ \text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right) V $$
 
 Une fois la matrice de probabilités calculée (la matrice d'attention), chaque ligne de cette matrice représente la distribution d'attention d'un token sur le reste de la phrase. On multiplie enfin cette matrice par la matrice des Valeurs ($V$). Ainsi, la nouvelle représentation d'un mot devient une somme pondérée des Valeurs de tous les mots de la phrase, où les poids sont dictés par l'attention.
 
@@ -48,7 +49,7 @@ Chaque tête opère sur des dimensions réduites ($d_k = d_v = d_{model} / h = 5
 L'architecture originelle du Transformer, conçue spécifiquement pour la traduction (du type anglais vers français), adopte une structure classique en deux grands blocs imbriqués : un Encodeur, qui "lit" et "comprend" la phrase source, et un Décodeur, qui "écrit" la traduction cible étape par étape. Ce qui distingue le Transformer, c'est que ces deux macro-blocs sont eux-mêmes composés d'un empilement de blocs de traitement identiques (généralement $N=6$ couches empilées).
 
 ### 3.1. Anatomie du Bloc Encodeur (Encoder Block)
-Le but de l'encodeur n'est pas de deviner quoi que ce soit, mais de transformer la séquence de tokens d'entrée en une "représentation riche en contexte". Pour une phrase de longueur $L$, l'encodeur prend en entrée une matrice de dimension $L 	imes d_{model}$ et ressort une matrice de taille strictement identique. Chaque couche de l'encodeur est subdivisée en deux sous-modules cruciaux :
+Le but de l'encodeur n'est pas de deviner quoi que ce soit, mais de transformer la séquence de tokens d'entrée en une "représentation riche en contexte". Pour une phrase de longueur $L$, l'encodeur prend en entrée une matrice de dimension $L \times d_{model}$ et ressort une matrice de taille strictement identique. Chaque couche de l'encodeur est subdivisée en deux sous-modules cruciaux :
 
 1.  **La couche de Self-Attention Multi-Têtes (Multi-Head Self-Attention)** : C'est ici que s'opère la magie bidirectionnelle. Chaque token regarde librement tous les autres tokens (avant et après lui) grâce au mécanisme décrit dans la section 2.
 2.  **Le Réseau de Neurones Feed-Forward Positionnel (Position-wise FFN)** : Après l'attention, chaque token passe, de manière totalement indépendante et parallèle, à travers un perceptron multicouche classique. Ce réseau est composé de deux transformations linéaires séparées par une fonction d'activation non linéaire (initialement ReLU, souvent remplacée aujourd'hui par GELU ou SwiGLU). Mathématiquement : $FFN(x) = \max(0, xW_1 + b_1)W_2 + b_2$. Cette étape est vitale : l'attention permet aux tokens de se *mélanger* et d'échanger des informations, mais le FFN permet de *traiter* et d'enrichir l'information individuelle de chaque token de manière non linéaire. Généralement, la dimension interne de ce FFN est étendue par un facteur 4 (passant de 512 à 2048) avant d'être recompressée à 512.
@@ -80,7 +81,7 @@ Où $pos$ est la position absolue du mot dans la phrase et $i$ est la dimension.
 
 Cependant, la recherche a énormément évolué depuis 2017. Aujourd'hui, on trouve plusieurs approches majeures qui ont remplacé la sinusoïde classique :
 *   **Les Embeddings de Position Appris (Learned Positional Embeddings)** : Utilisés par des modèles fondateurs comme BERT ou GPT-2, l'idée est de créer un dictionnaire de vecteurs (ex: de 0 à 2048) qui s'apprennent via la descente de gradient, au même titre que les mots. C'est simple, mais le modèle est strictement incapable de traiter une séquence plus longue que ce qu'il a vu à l'entraînement (si la taille limite est 2048, le modèle crash au 2049e mot).
-*   **RoPE (Rotary Position Embedding)** : C'est le standard de facto actuel, utilisé par Llama de Meta, Mistral, et PaLM. Au lieu d'ajouter un vecteur à l'entrée, RoPE applique une rotation mathématique aux vecteurs de Requête et de Clé dans le plan des nombres complexes. La quantité de rotation dépend de la position du token. Le produit scalaire $Q 	imes K$ s'en trouve modifié d'une manière qui encode naturellement la distance relative exacte entre les deux tokens.
+*   **RoPE (Rotary Position Embedding)** : C'est le standard de facto actuel, utilisé par Llama de Meta, Mistral, et PaLM. Au lieu d'ajouter un vecteur à l'entrée, RoPE applique une rotation mathématique aux vecteurs de Requête et de Clé dans le plan des nombres complexes. La quantité de rotation dépend de la position du token. Le produit scalaire $Q \times K$ s'en trouve modifié d'une manière qui encode naturellement la distance relative exacte entre les deux tokens.
 *   **ALiBi (Attention with Linear Biases)** : Plutôt que de modifier les embeddings, ALiBi n'ajoute qu'une simple pénalité linéaire directement sur la matrice des scores d'attention avant le softmax. Plus deux mots sont éloignés, plus leur score brut est diminué. Cela permet une excellente extrapolation sur des textes très longs jamais vus lors de l'entraînement.
 
 ## 5. La Famille des Transformers : Évolution Architecturale et Spécialisations
@@ -100,9 +101,9 @@ Certains modèles ont conservé l'architecture biparti originale, en améliorant
 
 ## 6. Défis Computationnels : Complexité Quadratique et Optimisations Modernes
 
-Aussi puissant soit-il, le Transformer dissimule un immense talon d'Achille algorithmique, souvent qualifié de "goulot d'étranglement quadratique". Ce problème se trouve au cœur du calcul de l'attention par produit scalaire : $Q 	imes K^T$.
+Aussi puissant soit-il, le Transformer dissimule un immense talon d'Achille algorithmique, souvent qualifié de "goulot d'étranglement quadratique". Ce problème se trouve au cœur du calcul de l'attention par produit scalaire : $Q \times K^T$.
 
-Si vous traitez une séquence de $N$ tokens, la matrice des Requêtes $Q$ a une taille $N 	imes d_k$ et la matrice des Clés translatée $K^T$ a une taille $d_k 	imes N$. Leur multiplication génère une matrice d'attention de taille $N 	imes N$. Cela signifie que pour calculer l'attention complète, le modèle doit réaliser $N^2$ opérations (complexité temporelle $O(N^2)$) et stocker dans la mémoire vive de la carte graphique (VRAM) $N^2$ scores d'attention (complexité spatiale $O(N^2)$).
+Si vous traitez une séquence de $N$ tokens, la matrice des Requêtes $Q$ a une taille $N \times d_k$ et la matrice des Clés translatée $K^T$ a une taille $d_k \times N$. Leur multiplication génère une matrice d'attention de taille $N \times N$. Cela signifie que pour calculer l'attention complète, le modèle doit réaliser $N^2$ opérations (complexité temporelle $O(N^2)$) et stocker dans la mémoire vive de la carte graphique (VRAM) $N^2$ scores d'attention (complexité spatiale $O(N^2)$).
 Si doubler le nombre de paramètres d'un modèle coûte cher, doubler la fenêtre de contexte (le nombre de mots en entrée) est catastrophique. Passer d'un contexte de 2048 tokens à un contexte de 8192 tokens ne multiplie pas le coût par 4, mais par 16. C'est la raison fondamentale pour laquelle les modèles ont été longtemps limités à de courts paragraphes.
 
 Pour surmonter cette barrière critique et atteindre des contextes de 128k voire 1 Million de tokens (comme Gemini 1.5 Pro), l'industrie de l'IA a déployé des trésors d'ingénierie logicielle et de recherche fondamentale :

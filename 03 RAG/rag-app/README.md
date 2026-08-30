@@ -75,7 +75,8 @@ Le dossier contient un fichier **`.env`** (chargé automatiquement par `python-d
 GROQ_API_KEY=gsk_votre_cle_ici
 
 # Optionnel — surcharge des modèles par défaut
-# LLM_MODEL=llama-3.3-70b-versatile
+# LLM_MODEL=openai/gpt-oss-120b
+# REASONING_EFFORT=low            # low | medium | high
 # EMBED_MODEL=all-MiniLM-L6-v2
 # RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
 ```
@@ -99,13 +100,15 @@ streamlit run dashboard.py
 L'API tourne sur `http://localhost:8000` (indexation automatique au démarrage).
 Le dashboard ouvre sur `http://localhost:8501`.
 
+> Pour pointer une API sur un autre hôte ou port : `RAG_API_URL=http://127.0.0.1:9000 streamlit run dashboard.py`.
+
 ## Endpoints de l'API
 
 | Méthode | Endpoint | Description |
 |---|---|---|
 | `GET`  | `/`                       | Health check |
 | `POST` | `/ingest`                 | Ré-indexe `sample_data/` |
-| `POST` | `/query`                  | RAG complet avec toggles Advanced (rewriting, multi-query, hyde, lim_reorder, reranking) |
+| `POST` | `/query`                  | RAG complet avec toggles Advanced (rewriting, multi-query, hyde, lim_reorder, reranking, `rerank_min_score`) |
 | `POST` | `/preview/rewrite`        | Aperçu de la requête réécrite |
 | `POST` | `/preview/multi-query`    | Aperçu des N reformulations |
 | `POST` | `/preview/hyde`           | Aperçu de la réponse hypothétique |
@@ -130,11 +133,12 @@ curl -X POST http://localhost:8000/query \
     "use_query_rewriting": false,
     "use_multi_query": true,
     "use_hyde": false,
-    "use_lim_reorder": true
+    "use_lim_reorder": true,
+    "rerank_min_score": 0.0
   }'
 ```
 
-La réponse contient `answer`, `sources`, `effective_query`, `method_used`, et un objet `steps` avec les étapes intermédiaires (variantes générées, réponse hypothétique, etc.).
+La réponse contient `answer`, `sources`, `effective_query`, `method_used`, et un objet `steps` avec les étapes intermédiaires (variantes générées, réponse hypothétique, effet du filtre de pertinence, etc.). Chaque source porte son `rerank_score` et un drapeau `relevant` (logit du cross-encoder > 0).
 
 ## Modèles utilisés
 
@@ -142,7 +146,26 @@ La réponse contient `answer`, `sources`, `effective_query`, `method_used`, et u
 |---|---|---|
 | Embeddings | `all-MiniLM-L6-v2` (384 dim) | Open-source, local |
 | Reranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` | Open-source, local |
-| **LLM** | **`llama-3.3-70b-versatile`** via **Groq** | Gratuit (free tier), ultra-rapide (LPU) |
+| **LLM** | **`openai/gpt-oss-120b`** via **Groq** | Gratuit (free tier), ultra-rapide (LPU), modèle **à raisonnement** |
+
+> **Configuration** — les clés sont lues dans le **`.env` de la racine du dépôt**, pas dans celui de l'app : un `.env` local qui traîne avec une clé périmée ne peut plus masquer la bonne. `GET /stats` renvoie le fichier effectivement utilisé (`env_file`). Le `.env` de `rag-app/` reste utile pour surcharger `LLM_MODEL`, `REASONING_EFFORT`, `EMBED_MODEL` ou `RERANKER_MODEL`.
+>
+> **Modèle à raisonnement** — `gpt-oss` réfléchit avant de répondre. Ce raisonnement n'apparaît pas dans la réponse mais **consomme `max_tokens`** : un budget trop serré renvoie une réponse **vide**, pas tronquée. `_llm()` détecte le cas et le dit ; `REASONING_EFFORT` (défaut `low`) dose la dépense. Le quota journalier du free tier part vite — `LLM_MODEL=openai/gpt-oss-20b` dispose d'un quota distinct.
+
+### À savoir sur le reranker
+
+Le cross-encoder renvoie un **logit**, pas une probabilité : positif = pertinent, négatif = non pertinent, échelle non bornée. Mesures sur `ms-marco-MiniLM-L-6-v2` :
+
+| Cas | Score |
+|---|---|
+| Question EN sur passage EN pertinent | **+7,7** |
+| Question **FR** sur le même passage EN | **+1,0** |
+| Question EN sur passage hors sujet | **−11,4** |
+
+Le modèle est entraîné sur de l'anglais : interrogé en français sur un corpus anglais, il reste ordonnant mais son échelle s'effondre. Deux conséquences :
+
+- Sans filtre, `/query` renvoie toujours `rerank_top_k` chunks — y compris à −10, qui partent dans le prompt et diluent le contexte. Le paramètre **`rerank_min_score`** (case *« Écarter les chunks non pertinents »* dans le dashboard) les écarte, en gardant toujours le meilleur. Sur une question type, le prompt passe de 824 à 355 mots sans perdre la source réellement citée.
+- **Il est désactivé par défaut**, précisément parce qu'un seuil à 0 serait trop agressif en usage français. Pour un usage FR sérieux, passer à un reranker multilingue : `RERANKER_MODEL=BAAI/bge-reranker-v2-m3`.
 
 ## Corpus d'exemple
 
@@ -161,4 +184,4 @@ L'application matérialise le **TP 3** :
 - **Partie C — Évaluation** → page *Évaluation*.
 - **Partie D — Graph RAG (bonus)** → page *Graph RAG*, *Knowledge Graph*.
 
-Le **Jour 3** réutilisera les endpoints comme **outils** appelés par un **agent ReAct (LangChain)**, puis un **workflow Adaptive RAG (LangGraph)**, puis un **agent no-code (n8n)**.
+Le **module 4** réutilise les endpoints comme **outils** appelés par un **agent ReAct (LangChain)**, puis un **workflow Adaptive RAG (LangGraph)**, puis un **agent no-code (n8n)**.

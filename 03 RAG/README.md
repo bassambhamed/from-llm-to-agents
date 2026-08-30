@@ -1,6 +1,6 @@
 # Module 03 — RAG : Basic + Advanced + Évaluation (+ Graph bonus)
 
-**Jour 2 · 3 h (cours) + 3 h (TP 3)**
+**Module 3 · 3 h (cours) + 3 h (TP 3)**
 
 Troisième module de la formation *IA générative · LLMs · Prompt Engineering · RAG · Agents IA & Automatisation*. Il répond à la question opérationnelle la plus fréquente après les Modules 01 et 02 : **comment ancrer un LLM sur des données externes** (documentation technique, base de connaissances, référentiels, papiers scientifiques) **sans ré-entraîner le modèle** ?
 
@@ -17,7 +17,7 @@ Le module couvre **un pipeline RAG complet** — de l'ingestion à la générati
   - Notions Python, manipulation de documents (Markdown, PDF, Web).
 - **Matériel** :
   - Python 3.10+ avec Jupyter.
-  - **Clé API Groq** (gratuite, free tier) — création en 30 secondes sur **https://console.groq.com**.
+  - **Clé API Groq** (gratuite, free tier) — création en 30 secondes sur **https://console.groq.com**, à placer dans le `.env` de la racine (cf. [`.env.example`](../.env.example)).
   - ~2 Go d'espace disque pour les modèles d'embeddings et de reranking (téléchargés une fois, puis hors-ligne).
 
 ---
@@ -50,16 +50,20 @@ Le support couvre **7 parties** :
 | 6 | **Comparaison & Agentic RAG** | Vector vs Graph, anatomie d'un Agent IA, ReAct, 6 design patterns, Adaptive RAG |
 | 7 | **Préparation TP 3** | Brief, structure 3h, livrables, critères d'évaluation |
 
+> **Annexes formateur** (dans `slides/`) : [`metrics.md`](slides/metrics.md) — les métriques d'évaluation RAG démontées formule par formule · [`graph_vector.md`](slides/graph_vector.md) — quand Graph RAG bat Vector RAG · [`agentic_rag.md`](slides/agentic_rag.md) — ReAct et les design patterns agentiques, qui font le pont vers le Module 04.
+
 ### TP 3 — Pipeline RAG complet (3 h)
 
-Notebook : **`TP/tp3-rag-pipeline-complet.ipynb`** *(97 cellules, 4 parties)*
+Notebook : **`TP/tp3-rag-pipeline-complet.ipynb`** *(84 cellules, 4 parties)*
 
 | Temps | Partie | Contenu détaillé |
 |---|---|---|
-| **1 h 15** | **A — Basic RAG (8 étapes)** | **§1** Loaders LangChain : Markdown + démos exécutées **PDF arXiv** (`PyPDFLoader`) et **Web** (`WebBaseLoader`) · **§2** Chunking : récursif → length-based (`TokenTextSplitter`, `SentenceTransformersTokenTextSplitter`) → démo *Tokenizer Mismatch* (tiktoken vs HF) → `MarkdownHeaderTextSplitter` → Contextual Retrieval → **Chonkie Semantic + Agentic (`SlumberChunker` sur Groq)** · **§3** Embeddings : MiniLM + similarité cosine/dot/L2 + tableau de choix du modèle (BGE-M3, Jina v2…) + **multimodal** (CLIP/Qwen2-VL, théorique) · **§4** Vector store : Chroma + **démo FAISS `IndexFlatL2`** · **§5** Retrieval hybride BM25 + RRF · **§6** Cross-encoder rerank · **§7** Prompt augmenté · **§8** Génération via LangChain **+ variante Python pur (SDK Groq direct)** |
-| **45 min** | **B — Advanced RAG** | Lost-in-the-middle reorder + Query Rewriting + Multi-Query + HyDE, mesurés sur le golden set |
-| **30 min** | **C — Évaluation & Observabilité** | RAGas (Faithfulness, Answer Relevancy, Context Precision/Recall) avec **LLM-juge Llama 3.3 70B via Groq** + cellule LangSmith (optionnelle) |
-| **30 min** | **D — Graph RAG** *(bonus)* | Extraction entités/relations LLM + graphe NetworkX + retrieval local/global + comparaison Vector vs Graph |
+| **1 h 15** | **A — Basic RAG (pipeline détaillé)** | **Loading** : `TextLoader` (Markdown) + démos exécutées **PDF arXiv** (`PyPDFLoader`) et **Web** (`WebBaseLoader`), structure `Document` LangChain · **Chunking** : `RecursiveCharacterTextSplitter` (calibré sur tiktoken), effet de `chunk_size` / `chunk_overlap`, enrichissement par métadonnées, démo structure-aware `MarkdownHeaderTextSplitter` · **Embeddings** : Bi-encoder MiniLM, cosine / dot / L2, MTEB et critères de choix (BGE-M3, Jina v2…) · **Vector store** : Chroma (HNSW cosine), exact vs ANN, HNSW vs IVF, écosystème · **Phase online** : query embedding → retrieval dense top-k → prompt augmenté → génération |
+| **45 min** | **B — Advanced RAG** | Contextual Retrieval (préfixage par LLM) · Query Rewriting · Multi-Query + RRF · HyDE · **Recherche hybride BM25 + dense fusionnés par RRF** · **Reranking cross-encoder** (bi-encoder vs cross-encoder, pipeline two-stage) · *Lost in the Middle* et ordonnancement du contexte |
+| **30 min** | **C — Évaluation & Observabilité** | RAGas (Faithfulness, Answer Relevancy, Context Precision/Recall) avec **LLM-juge `openai/gpt-oss-120b` via Groq** (`reasoning_format="hidden"`) + cellule LangSmith (optionnelle) |
+| **30–45 min** | **D — Graph RAG** *(bonus)* | Extraction entités/relations par LLM (JSON strict) avec repli par règles · graphe NetworkX · détection de communautés · retrieval local vs global · Graph RAG hybride · comparaison Vector vs Graph sur les mêmes questions |
+
+> **Parti pris du notebook** — LangChain sert uniquement aux **briques** (loaders, splitters, vector store) ; l'orchestration reste en **Python pur**, pour garder visible ce qui part réellement au LLM.
 
 Le TP est fourni à la fois comme **notebook pédagogique** (`TP/tp3-rag-pipeline-complet.ipynb`) et comme **application full-stack** de référence (`rag-app/` — API FastAPI + tableau de bord Streamlit avec menus déroulants pour chaque technique Advanced RAG).
 
@@ -70,20 +74,24 @@ Le TP est fourni à la fois comme **notebook pédagogique** (`TP/tp3-rag-pipelin
 | Composant | Outil | Notes |
 |---|---|---|
 | Loaders | `langchain-community` (`PyPDFLoader`, `WebBaseLoader`, `TextLoader`) | Format `Document` standard |
-| Splitters classiques | `langchain-text-splitters` (`RecursiveCharacterTextSplitter`, `TokenTextSplitter`, `SentenceTransformersTokenTextSplitter`, `MarkdownHeaderTextSplitter`) | Chunking caractère / token / structure-aware |
-| Splitters avancés | **`chonkie`** (`SemanticChunker`, `SlumberChunker` + `GroqGenie`) | Sémantique et **agentique** (LLM décide les frontières) |
+| Splitters | `langchain-text-splitters` (`RecursiveCharacterTextSplitter` calibré tiktoken, `MarkdownHeaderTextSplitter`) | Chunking par tokens et structure-aware |
+| Splitters avancés | `chonkie` (`SemanticChunker`, `SlumberChunker`) | **Mentionné pour aller plus loin — pas de démo exécutée dans le notebook** |
 | Embeddings | `sentence-transformers/all-MiniLM-L6-v2` (384 dim) | Bi-encoder, local, gratuit |
 | Reranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` | Cross-encoder, local, gratuit |
-| Vector store | **ChromaDB** (HNSW, in-memory) + **FAISS** (`IndexFlatL2`, démo) | Démarrage instantané |
+| Vector store | **ChromaDB** (HNSW cosine, in-memory) | Démarrage instantané ; FAISS / IVF sont comparés en théorie, pas installés |
 | Sparse retrieval | `rank-bm25` | Fusion via RRF |
-| **LLM** | **`llama-3.3-70b-versatile` via Groq** (LangChain et SDK direct) | Free tier, OpenAI-compatible, ultra-rapide (LPU) |
-| Évaluation | `ragas` + `langchain-groq` | LLM-as-a-judge avec Llama 3.3 70B |
+| **LLM** | **`openai/gpt-oss-120b` via Groq** (LangChain et SDK direct) | Free tier, OpenAI-compatible, ultra-rapide (LPU), **à raisonnement** |
+| Évaluation | `ragas` + `langchain-groq` | LLM-as-a-judge avec `gpt-oss-120b` (`reasoning_format="hidden"` — le juge doit rendre du JSON, pas sa réflexion) |
 | Observabilité | `langsmith` | Traçage end-to-end (optionnel) |
 | Graphe | `networkx` | Détection de communautés (Leiden / Louvain) |
-| Tokenizers | `tiktoken` + `transformers` (HuggingFace `AutoTokenizer`) | Démo *Tokenizer Mismatch* |
-| Configuration | `python-dotenv` | Chargement automatique du `.env` (rag-app) |
+| Tokenizer | `tiktoken` (`cl100k_base`) | Calibrage de `chunk_size` et comptage du prompt |
+| Configuration | `python-dotenv` | Le `.env` de la **racine** fait autorité ; un `.env` local ne peut plus masquer la clé |
 
-> **Pourquoi Groq ?** API **gratuite** (free tier généreux), **OpenAI-compatible** (pattern réutilisable avec OpenAI / Azure / Anthropic / Mistral), **ultra-rapide** (LPUs). Modèle utilisé : `llama-3.3-70b-versatile` (70B paramètres, excellent suivi d'instructions et JSON).
+> **Pourquoi Groq ?** API **gratuite** (free tier), **OpenAI-compatible** (pattern réutilisable avec OpenAI / Azure / NVIDIA NIM / Mistral), **ultra-rapide** (LPUs). Modèle utilisé : **`openai/gpt-oss-120b`** — 120 B en poids ouverts (MoE), surchargeable via `TP3_MODEL` dans le `.env`.
+>
+> **Deux points d'attention propres à un modèle à raisonnement, intégrés au notebook :**
+> - Le raisonnement **consomme `max_tokens`** sans apparaître dans la réponse. Un budget trop serré renvoie une réponse **vide** — insidieux dans les étapes intermédiaires d'un RAG (réécriture de requête, contextualisation, HyDE), où le vide repart silencieusement dans le pipeline. Le helper `llm_chat()` détecte et signale ces cas.
+> - **Le quota journalier part vite** (free tier : 200 k tokens/jour et par modèle — la réflexion est facturée). Un parcours complet A→D en consomme une part notable. Replis : `TP3_MODEL=openai/gpt-oss-20b` (quota distinct), `REASONING_EFFORT="low"` (défaut), ou borner la partie D via `MAX_DOCS_GRAPH`.
 
 ---
 
@@ -93,17 +101,23 @@ Le TP est fourni à la fois comme **notebook pédagogique** (`TP/tp3-rag-pipelin
 03 RAG/
 ├── README.md                          ← ce fichier
 ├── slides/
-│   └── rag.pdf                        ← support de cours
+│   ├── rag.pdf                        ← support de cours principal
+│   ├── agentic_rag.md / .pdf          ← annexe : Agentic RAG, ReAct, design patterns
+│   ├── graph_vector.md / .pdf         ← annexe : Vector RAG vs Graph RAG
+│   ├── metrics.md / .pdf              ← annexe : métriques d'évaluation RAG
+│   └── flux_agent_rag.svg             ← schéma du flux agent + RAG
 ├── TP/
 │   ├── tp3-rag-pipeline-complet.ipynb ← notebook du TP 3 (4 parties + bonus)
-│   └── sample_data/                   ← corpus de démo (Markdown)
+│   ├── requirements.txt               ← dépendances du TP seul
+│   └── sample_data/                   ← corpus de démo
 │       ├── transformers.md
 │       ├── rag_systems.md
 │       ├── vector_databases.md
-│       └── finetuning.md
+│       ├── finetuning.md
+│       └── AttentionIsAllYouNeed.pdf  ← démo du loader PDF
 └── rag-app/                           ← application de référence (démo + bac à sable)
     ├── README.md                      ← guide d'installation et d'usage détaillé
-    ├── .env                           ← variables d'environnement (GROQ_API_KEY, modèles)
+    ├── .env                           ← surcharges locales (modèles) — pas les clés
     ├── api.py                         ← backend FastAPI (endpoints /query, /preview/*, /graph)
     ├── dashboard.py                   ← UI Streamlit (Chat, Comparateur, Graph RAG, Embeddings, KG, Eval)
     ├── rag_engine.py                  ← moteur RAG (Basic + Advanced + Graph)
@@ -119,16 +133,12 @@ Le TP est fourni à la fois comme **notebook pédagogique** (`TP/tp3-rag-pipelin
 
 ```bash
 # 1. Créer une clé Groq gratuite : https://console.groq.com
-export GROQ_API_KEY="gsk_..."
+#    puis la mettre dans le .env de la racine (cp .env.example .env) :
+#    GROQ_API_KEY=gsk_...
 
-# 2. Installer les dépendances (cf. cellule pip install au début du notebook)
-pip install langchain langchain-community langchain-text-splitters \
-            chromadb faiss-cpu sentence-transformers rank_bm25 \
-            chonkie groq \
-            pypdf beautifulsoup4 requests \
-            tiktoken transformers openai \
-            ragas datasets \
-            networkx matplotlib seaborn scikit-learn
+# 2. Installer les dépendances (fichier unifié à la racine du dépôt)
+pip install -r ../requirements.txt
+#    ou, pour ce seul TP :  pip install -r TP/requirements.txt
 
 # 3. Lancer Jupyter
 jupyter notebook TP/tp3-rag-pipeline-complet.ipynb
@@ -140,9 +150,10 @@ jupyter notebook TP/tp3-rag-pipeline-complet.ipynb
 cd rag-app/
 pip install -r requirements.txt
 
-# Renseigner GROQ_API_KEY dans rag-app/.env (créé automatiquement, à éditer)
-#   GROQ_API_KEY=gsk_...
-# Le fichier est chargé automatiquement par python-dotenv au démarrage.
+# La clé est lue dans le .env de la RACINE du dépôt (cp .env.example .env).
+# rag-app/.env ne sert qu'à surcharger localement LLM_MODEL, REASONING_EFFORT,
+# EMBED_MODEL ou RERANKER_MODEL — il ne peut plus masquer la clé de la racine.
+# GET /stats renvoie le fichier réellement utilisé (champ `env_file`).
 
 # Terminal 1 — backend FastAPI
 python api.py            # ou : uvicorn api:app --reload
@@ -155,12 +166,11 @@ L'API tourne sur `http://localhost:8000` (indexation automatique au démarrage).
 
 ---
 
-## Lien avec la suite (Jour 3)
+## Lien avec la suite
 
 Le pipeline RAG du TP 3 sert de **brique réutilisable** pour le **Module 04 — Agents IA** :
 
 - **TP 4.a — LangChain + LangGraph (Python)** : un agent qui utilise le **retriever** du TP 3 via `retriever.as_tool()`, plus **Tavily** et **arXiv** — d'abord en **ReAct**, puis en **workflow Adaptive RAG** contrôlé (*grade docs → rewrite → grade answer → web fallback* ; patterns *Self-RAG* / *CRAG* / *Adaptive RAG*).
 - **TP 4.b — n8n (no-code)** : un agent « briefing matinal » (Gmail/Calendar/Drive/Slack) avec le node **AI Agent** de n8n — pour comparer **code vs no-code**.
-- **TP 4.c — Power Automate (low-code)** : 5 scénarios Office 365, du workflow déterministe à l'**agent ReAct autonome**, illustrant les **6 agentic design patterns** dans l'écosystème Microsoft.
 
-> *Aujourd'hui : RAG **statique**. Demain : RAG **piloté par un agent**.*
+> *Module 3 : RAG **statique**. Module 4 : RAG **piloté par un agent**.*

@@ -2,7 +2,7 @@
 
 > **Objectif de ce document :** vous accompagner, **avant la session pratique sur n8n**, dans la création de tous les comptes et clés API nécessaires au workflow *Morning Briefing*.
 >
-> **Public :** apprenants du bootcamp *« Du LLM à l'agent IA »*, jour 3.
+> **Public :** apprenants du bootcamp *« Du LLM à l'agent IA »*, module 4.
 > **Durée :** ~ 30 min en autonomie, à faire **avant la séance**.
 > **Prérequis :** un navigateur, une adresse email, une connexion Internet. Aucune compétence technique préalable n'est requise pour cette phase.
 
@@ -116,7 +116,7 @@ Voici la carte mentale de ce que vous allez faire dans les sections suivantes :
 
 | # | Service | Pourquoi | Coût | Temps |
 |---|---|---|---|---|
-| 1 | **Compte Groq** + clé API | Le LLM qui pilotera l'agent (modèle `llama-3.3-70b`) | Gratuit | 3 min |
+| 1 | **Compte Groq** + clé API | Le LLM qui pilotera l'agent (modèle `openai/gpt-oss-120b`) | Gratuit | 3 min |
 | 2 | **Nouveau compte Gmail** dédié | Compte sandbox pour les tests — **JAMAIS votre compte perso/pro** | Gratuit | 3 min |
 | 3 | **Projet Google Cloud** sur le compte sandbox | Conteneur des APIs et de l'OAuth | Gratuit | 2 min |
 | 4 | **3 APIs Google activées** (Gmail, Calendar, Drive) | Permettre à n8n d'appeler ces services | Gratuit | 3 min |
@@ -475,7 +475,7 @@ Si vous portez ce TP en production pour 1 utilisateur :
 - **LLM** : Groq gratuit jusqu'à plusieurs milliers de requêtes/jour ; OpenAI `gpt-4o-mini` ≈ 0,5-2 €/mois pour ce volume
 - **Slack / Google** : 0 € (déjà payés via la suite Google ou l'abonnement Slack)
 
-À comparer aux ~ 200 €/mois de Power Automate Premium pour un workflow équivalent (cf. TP 4.a). C'est le **delta économique** que nous discuterons en synthèse jour 3.
+À comparer au coût d'une plateforme d'automatisation propriétaire équivalente (plusieurs centaines d'euros par mois et par utilisateur, selon les offres). C'est le **delta économique** que nous discuterons en synthèse du module 4.
 
 ---
 

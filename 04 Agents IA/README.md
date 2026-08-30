@@ -1,6 +1,6 @@
 # Module 04 — Agents IA & Automatisation
 
-**Jour 3 · 3 h (cours) + TP 4 en deux variantes**
+**Module 4 · 3 h (cours) + TP 4 en deux variantes**
 
 Module final de la formation *From LLMs to Agents*. Il **capitalise sur les trois modules précédents** — LLM (01), Prompt Engineering (02), RAG (03) — pour construire des **agents IA opérationnels** sur **deux plateformes complémentaires**, et comprendre les arbitrages entre elles.
 
@@ -12,8 +12,8 @@ L'idée directrice : les mêmes concepts agentiques (outils, tool-use, boucle Re
 
 | TP | Plateforme | Use case | Notebook / Doc | Durée |
 |---|---|---|---|---|
-| **4.a** | **LangChain + LangGraph** (Python, code) | AI Research Assistant — ReAct → Adaptive RAG, 3 outils (Chroma, Tavily, arXiv) | [`TP-LangChain_LangGraph/`](./TP-LangChain_LangGraph/) | ~2 h 15 |
-| **4.b** | **n8n** (no-code open-source, self-hosted) | Briefing matinal — Gmail + Calendar + Drive + Slack, déclencheur 8 h 30 | [`TP-n8n/`](./TP-n8n/) | ~1 h 30 |
+| **4.a** | **LangChain + LangGraph** (Python, code) | AI Research Assistant — ReAct → Adaptive RAG, 3 outils (Chroma, Tavily, arXiv) | [`TP-LangChain-LangGraph/`](./TP-LangChain-LangGraph/) | ~2 h 45 |
+| **4.b** | **n8n** (no-code open-source, self-hosted) | Briefing matinal — Gmail + Calendar + Drive + Slack, déclencheur 8 h 30 | [`TP-n8n/`](./TP-n8n/) | ~3 h |
 
 Les deux TP sont **indépendants** : on peut suivre celui qui correspond à l'écosystème du participant, ou les enchaîner pour comparer les paradigmes.
 
@@ -61,13 +61,13 @@ Rappel transversal : l'agent = **ReAct industrialisé** (Module 02) + **outils r
 Un **AI Research Assistant** : retriever Chroma (corpus IA du TP 3) + Tavily + arXiv.
 Progression : agent **ReAct** (LangChain) → on observe ses limites → workflow **Adaptive RAG** (LangGraph, 6 nodes, edges conditionnels) → comparaison sur un golden set de 5 questions → mapping des 6 *Agentic Design Patterns*.
 
-→ Détail : [`TP-LangChain_LangGraph/README.md`](./TP-LangChain_LangGraph/README.md)
+→ Détail : [`TP-LangChain-LangGraph/README.md`](./TP-LangChain-LangGraph/README.md)
 
 ### TP 4.b — n8n *(no-code)*
 
 Un **briefing matinal** généré tous les jours à 8 h 30 : prochaines réunions + contexte (mails, docs Drive), mails urgents avec brouillon de réponse, deadlines à risque. Stack Docker `n8n + Postgres + Qdrant`, AI Agent node, connecteurs Google + Slack, lecture **et** écriture (drafts Gmail jamais envoyés).
 
-→ Détail : [`TP-n8n/morning-briefing.md`](./TP-n8n/morning-briefing.md) · setup : [`TP-n8n/setup.md`](./TP-n8n/setup.md) · OAuth Google : [`TP-n8n/morning-briefing-prerequis.md`](./TP-n8n/morning-briefing-prerequis.md)
+→ Détail : [`TP-n8n/README.md`](./TP-n8n/README.md) — qui enchaîne les trois runbooks : [pré-requis](./TP-n8n/morning-briefing-prerequis.md) → [setup](./TP-n8n/setup.md) → [construction](./TP-n8n/morning-briefing.md)
 
 ---
 
@@ -79,7 +79,7 @@ Un **briefing matinal** généré tous les jours à 8 h 30 : prochaines réunion
 ├── slides/
 │   └── agents.pdf                              ← support de cours
 │
-├── TP-LangChain_LangGraph/                     ← TP 4.a (code)
+├── TP-LangChain-LangGraph/                     ← TP 4.a (code)
 │   ├── README.md
 │   └── agent-research-assistant.ipynb          ← ReAct → Adaptive RAG (Chroma + Tavily + arXiv)
 │
@@ -104,7 +104,7 @@ Un **briefing matinal** généré tous les jours à 8 h 30 : prochaines réunion
 
 ---
 
-## Synthèse & clôture de la formation (fin de Jour 3)
+## Synthèse & clôture de la formation
 
 - Récap des 4 briques : **LLM → Prompt Engineering → RAG → Agents IA & Automatisation**.
 - Mise en perspective des 2 plateformes : **code (LangChain/LangGraph) ↔ no-code (n8n)** — quand choisir quoi.
